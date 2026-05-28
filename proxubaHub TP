@@ -1,0 +1,351 @@
+-- Safe Cross-Executor Initialization (Delta, Madium, Xeno, Yuy-X)
+local Players = game:GetService("Players")
+local CoreGui = game:GetService("CoreGui")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local localPlayer = Players.LocalPlayer
+
+-- Advanced Container Resolver
+local targetParent = nil
+pcall(function() targetParent = gethui and gethui() end)
+if not targetParent then
+    pcall(function() targetParent = CoreGui:WaitForChild("RobloxGui", 3) end)
+end
+if not targetParent then
+    targetParent = localPlayer:WaitForChild("PlayerGui", 5)
+end
+
+-- Clear duplicate instances instantly
+if targetParent:FindFirstChild("ProxubaTPHub") then
+    targetParent.ProxubaTPHub:Destroy()
+end
+
+-- Base Screen Container
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "ProxubaTPHub"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.DisplayOrder = 999999
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.Parent = targetParent
+
+---------------------------------------------------------
+-- NATIVE MOUSE VISIBILITY ENGINE (NO CAMERA LOCK)
+---------------------------------------------------------
+local VirtualCursor = Instance.new("ImageLabel")
+VirtualCursor.Name = "VirtualCursor"
+VirtualCursor.Size = UDim2.new(0, 19, 0, 25)
+VirtualCursor.BackgroundTransparency = 1
+VirtualCursor.Image = "rbxassetid://10613271253"
+VirtualCursor.ImageColor3 = Color3.fromRGB(255, 255, 255)
+VirtualCursor.ZIndex = 10000000
+VirtualCursor.Parent = ScreenGui
+
+local MouseConnection = RunService.RenderStepped:Connect(function()
+    if ScreenGui and ScreenGui.Parent then
+        local mouseLocation = UserInputService:GetMouseLocation()
+        VirtualCursor.Position = UDim2.new(0, mouseLocation.X, 0, mouseLocation.Y - 36)
+    end
+end)
+
+---------------------------------------------------------
+-- MAIN WINDOW FRAME
+---------------------------------------------------------
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 330, 0, 240)
+MainFrame.Position = UDim2.new(0.5, -165, 0.5, -120)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.ZIndex = 10
+MainFrame.Parent = ScreenGui
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 12)
+MainCorner.Parent = MainFrame
+
+local MainUIStroke = Instance.new("UIStroke")
+MainUIStroke.Thickness = 2
+MainUIStroke.Color = Color3.fromRGB(255, 0, 0)
+MainUIStroke.Parent = MainFrame
+
+-- Top Title Bar Header
+local TopBar = Instance.new("Frame")
+TopBar.Name = "TopBar"
+TopBar.Size = UDim2.new(1, 0, 0, 35)
+TopBar.BackgroundTransparency = 1
+TopBar.ZIndex = 11
+TopBar.Parent = MainFrame
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(0.75, 0, 1, 0)
+Title.Position = UDim2.new(0, 15, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "Proxuba Player TP"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 13
+Title.Font = Enum.Font.SourceSansBold
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.ZIndex = 12
+Title.Parent = TopBar
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 35, 1, 0)
+CloseBtn.Position = UDim2.new(1, -35, 0, 0)
+CloseBtn.BackgroundTransparency = 1
+CloseBtn.Text = "✕"
+CloseBtn.TextColor3 = Color3.fromRGB(150, 150, 150)
+CloseBtn.TextSize = 15
+CloseBtn.Font = Enum.Font.SourceSansBold
+CloseBtn.ZIndex = 12
+CloseBtn.Parent = TopBar
+
+---------------------------------------------------------
+-- SCROLLING PLAYER LIST SELECTION MENU
+---------------------------------------------------------
+local ListButton = Instance.new("TextButton")
+ListButton.Name = "ListButton"
+ListButton.Size = UDim2.new(1, -40, 0, 40)
+ListButton.Position = UDim2.new(0, 20, 0, 45)
+ListButton.BackgroundColor3 = Color3.fromRGB(22, 22, 22)
+ListButton.Text = "Select Player to Teleport"
+ListButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+ListButton.TextSize = 14
+ListButton.Font = Enum.Font.SourceSansBold
+ListButton.ZIndex = 11
+ListButton.Parent = MainFrame
+
+local ListCorner = Instance.new("UICorner")
+ListCorner.CornerRadius = UDim.new(0, 8)
+ListCorner.Parent = ListButton
+
+local ListUIStroke = Instance.new("UIStroke")
+ListUIStroke.Thickness = 1.5
+ListUIStroke.Color = Color3.fromRGB(255, 0, 0)
+ListUIStroke.Parent = ListButton
+
+-- Dropdown Frame Holder
+local PlayerScrollContainer = Instance.new("ScrollingFrame")
+PlayerScrollContainer.Name = "PlayerScrollContainer"
+PlayerScrollContainer.Size = UDim2.new(1, -40, 0, 95)
+PlayerScrollContainer.Position = UDim2.new(0, 20, 0, 90)
+PlayerScrollContainer.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+PlayerScrollContainer.BorderSizePixel = 0
+PlayerScrollContainer.ZIndex = 15
+PlayerScrollContainer.ScrollBarThickness = 4
+PlayerScrollContainer.Visible = true
+PlayerScrollContainer.Parent = MainFrame
+
+local ScrollCorner = Instance.new("UICorner")
+ScrollCorner.CornerRadius = UDim.new(0, 6)
+ScrollCorner.Parent = PlayerScrollContainer
+
+local ListLayout = Instance.new("UIListLayout")
+ListLayout.Padding = UDim.new(0, 4)
+ListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+ListLayout.Parent = PlayerScrollContainer
+
+---------------------------------------------------------
+-- INTERACTIVE CONFIRMATION POPUP SYSTEM
+---------------------------------------------------------
+local ConfirmPanel = Instance.new("Frame")
+ConfirmPanel.Name = "ConfirmPanel"
+ConfirmPanel.Size = UDim2.new(1, 0, 1, 0)
+ConfirmPanel.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
+ConfirmPanel.ZIndex = 30
+ConfirmPanel.Visible = false
+ConfirmPanel.Parent = MainFrame
+
+local ConfirmCorner = Instance.new("UICorner")
+ConfirmCorner.CornerRadius = UDim.new(0, 12)
+ConfirmCorner.Parent = ConfirmPanel
+
+local ConfirmLabel = Instance.new("TextLabel")
+ConfirmLabel.Size = UDim2.new(1, -30, 0, 60)
+ConfirmLabel.Position = UDim2.new(0, 15, 0, 40)
+ConfirmLabel.BackgroundTransparency = 1
+ConfirmLabel.Text = "Do you want to tp to PlayerName?"
+ConfirmLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+ConfirmLabel.TextSize = 16
+ConfirmLabel.Font = Enum.Font.SourceSansBold
+ConfirmLabel.TextWrapped = true
+ConfirmLabel.ZIndex = 31
+ConfirmLabel.Parent = ConfirmPanel
+
+-- Green YES Button
+local YesBtn = Instance.new("TextButton")
+YesBtn.Name = "YesBtn"
+YesBtn.Size = UDim2.new(0, 120, 0, 40)
+YesBtn.Position = UDim2.new(0, 35, 0, 120)
+YesBtn.BackgroundColor3 = Color3.fromRGB(20, 35, 25)
+YesBtn.Text = "Yes"
+YesBtn.TextColor3 = Color3.fromRGB(46, 204, 113)
+YesBtn.TextSize = 16
+YesBtn.Font = Enum.Font.SourceSansBold
+YesBtn.ZIndex = 32
+YesBtn.Parent = ConfirmPanel
+
+local YesCorner = Instance.new("UICorner")
+YesCorner.CornerRadius = UDim.new(0, 8)
+YesCorner.Parent = YesBtn
+
+-- Red NO Button
+local NoBtn = Instance.new("TextButton")
+NoBtn.Name = "NoBtn"
+NoBtn.Size = UDim2.new(0, 120, 0, 40)
+NoBtn.Position = UDim2.new(1, -155, 0, 120)
+NoBtn.BackgroundColor3 = Color3.fromRGB(40, 20, 20)
+NoBtn.Text = "No"
+NoBtn.TextColor3 = Color3.fromRGB(231, 76, 60)
+NoBtn.TextSize = 16
+NoBtn.Font = Enum.Font.SourceSansBold
+NoBtn.ZIndex = 32
+NoBtn.Parent = ConfirmPanel
+
+local NoCorner = Instance.new("UICorner")
+NoCorner.CornerRadius = UDim.new(0, 8)
+NoCorner.Parent = NoBtn
+
+---------------------------------------------------------
+-- DISCORD ICON BUTTON
+---------------------------------------------------------
+local DiscordBtn = Instance.new("TextButton")
+DiscordBtn.Name = "DiscordBtn"
+DiscordBtn.Size = UDim2.new(1, -40, 0, 35)
+DiscordBtn.Position = UDim2.new(0, 20, 0, 190)
+DiscordBtn.BackgroundColor3 = Color3.fromRGB(45, 50, 65)
+DiscordBtn.Text = "     Join Discord Server"
+DiscordBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+DiscordBtn.TextSize = 13
+DiscordBtn.Font = Enum.Font.SourceSansBold
+DiscordBtn.ZIndex = 11
+DiscordBtn.Parent = MainFrame
+
+local DiscCorner = Instance.new("UICorner")
+DiscCorner.CornerRadius = UDim.new(0, 6)
+DiscCorner.Parent = DiscordBtn
+
+local DiscIcon = Instance.new("TextLabel")
+DiscIcon.Size = UDim2.new(0, 30, 1, 0)
+DiscIcon.Position = UDim2.new(0, 15, 0, 0)
+DiscIcon.BackgroundTransparency = 1
+DiscIcon.Text = "💬"
+DiscIcon.TextSize = 15
+DiscIcon.ZIndex = 12
+DiscIcon.Parent = DiscordBtn
+
+---------------------------------------------------------
+-- CORE MECHANICAL ENGINE SYSTEM (RGB, LISTS, TELEPORT)
+---------------------------------------------------------
+local selectedTargetPlayer = nil
+
+-- 1. Dynamic Rainbow Spectrum Engine Loop
+task.spawn(function()
+    while MainFrame and task.wait() do
+        local hue = (tick() % 4) / 4
+        local rainbowColor = Color3.fromHSV(hue, 1, 1)
+        MainUIStroke.Color = rainbowColor
+        ListUIStroke.Color = rainbowColor
+    end
+end)
+
+-- 2. Clean Dynamic Server Player Population Algorithm
+local function refreshPlayerMenu()
+    for _, child in ipairs(PlayerScrollContainer:GetChildren()) do
+        if child:IsA("TextButton") then child:Destroy() end
+    end
+
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= localPlayer then
+            local PBtn = Instance.new("TextButton")
+            PBtn.Size = UDim2.new(1, 0, 0, 28)
+            PBtn.BackgroundColor3 = Color3.fromRGB(26, 26, 26)
+            PBtn.BorderSizePixel = 0
+            PBtn.Text = player.DisplayName .. " (@" .. player.Name .. ")"
+            PBtn.TextColor3 = Color3.fromRGB(220, 220, 220)
+            PBtn.TextSize = 12
+            PBtn.Font = Enum.Font.SourceSans
+            PBtn.ZIndex = 16
+            PBtn.Parent = PlayerScrollContainer
+
+            local PBCorner = Instance.new("UICorner")
+            PBCorner.CornerRadius = UDim.new(0, 4)
+            PBCorner.Parent = PBtn
+
+            PBtn.MouseButton1Click:Connect(function()
+                selectedTargetPlayer = player
+                ConfirmLabel.Text = 'Do you want to tp to "' .. player.DisplayName .. '"?'
+                ConfirmPanel.Visible = true
+            end)
+        end
+    end
+    PlayerScrollContainer.CanvasSize = UDim2.new(0, 0, 0, ListLayout.AbsoluteContentSize.Y)
+end
+
+refreshPlayerMenu()
+Players.PlayerAdded:Connect(refreshPlayerMenu)
+Players.PlayerRemoving:Connect(refreshPlayerMenu)
+
+-- 3. Advanced Anti-Rubberband Teleport Engine (Loops to force server compliance)
+YesBtn.MouseButton1Click:Connect(function()
+    if selectedTargetPlayer and selectedTargetPlayer.Character then
+        task.spawn(function()
+            local duration = 1.0 -- Keeps you anchored for 1 second so the server accepts it
+            local startTime = os.clock()
+            
+            while os.clock() - startTime < duration do
+                if not selectedTargetPlayer or not selectedTargetPlayer.Character then break end
+                
+                local targetRoot = selectedTargetPlayer.Character:FindFirstChild("HumanoidRootPart")
+                local myCharacter = localPlayer.Character
+                local myRoot = myCharacter and myCharacter:FindFirstChild("HumanoidRootPart")
+                
+                if myRoot and targetRoot then
+                    -- Anchors you slightly above their position continuously
+                    myRoot.CFrame = targetRoot.CFrame * CFrame.new(0, 3.5, 0)
+                    
+                    -- Hard-wipes velocity frames to fight anti-cheat dragback vectors
+                    pcall(function()
+                        myRoot.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+                        myRoot.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
+                    end)
+                end
+                task.wait() -- Fires matching the physics engine step rate
+            end
+        end)
+    end
+    ConfirmPanel.Visible = false
+    selectedTargetPlayer = nil
+end)
+
+NoBtn.MouseButton1Click:Connect(function()
+    ConfirmPanel.Visible = false
+    selectedTargetPlayer = nil
+end)
+
+-- 4. Discord Link Copier Hook
+DiscordBtn.MouseButton1Click:Connect(function()
+    local inviteUrl = "https://discord.gg/XDdsmvUYPY"
+    
+    if syn and syn.write_clipboard then
+        syn.write_clipboard(inviteUrl)
+    elseif setclipboard then
+        setclipboard(inviteUrl)
+    elseif Toclipboard then
+        Toclipboard(inviteUrl)
+    end
+    
+    local currentText = DiscordBtn.Text
+    DiscordBtn.Text = "Copied Link to Clipboard!"
+    task.wait(2)
+    DiscordBtn.Text = currentText
+end)
+
+---------------------------------------------------------
+-- UI CLOSE WINDOW CLEANUP
+---------------------------------------------------------
+CloseBtn.MouseButton1Click:Connect(function()
+    if MouseConnection then MouseConnection:Disconnect() end
+    ScreenGui:Destroy()
+end)
